@@ -113,9 +113,27 @@ Open http://localhost:5173, log in as `alice` / `password`, create a post and li
 2. Linux terminal with the backend running (`Started InstakillApplication`) and `curl .../api/health` answering.
 3. The frontend on the Mac, logged in, showing the feed served by the VM.
 
+Checked end to end: `curl http://192.168.64.3:8080/api/health` and `curl http://localhost:5173/api/health` (through
+the Vite proxy) both return `{"status":"UP"}`; logging in as `alice` loads the feed from PostgreSQL in the VM, and a
+new post created from the Mac appears at the top of the feed.
+
 ## Reflection
 
-_To be written after the run: Linux commands used and the problems met while connecting the systems._
+I worked on an Apple-silicon Mac, so instead of WSL I ran Ubuntu Server 24.04.5 (arm64) in a UTM virtual machine
+and connected to it from the macOS Terminal with `ssh cristi@192.168.64.3`. Inside the VM I used `sudo apt update`,
+`apt upgrade` and `apt install` for Git, OpenJDK 21, unzip and PostgreSQL, `git --version` / `java -version` to check
+them, `sudo service postgresql status|start` and `sudo -u postgres psql` for the database, `lvextend` and `df -h` for
+the disk, and `git clone`, `ls -al`, `cd`, `chmod +x`, `./gradlew build`, `./gradlew bootRun`, `curl` and
+`hostname -I` for the project itself. The first problem was the machine type: an older x86_64 VM ran under emulation
+and kept freezing with "soft lockup" kernel messages, so I created a new arm64 VM in virtualization mode, which runs
+at near-native speed. The Ubuntu installer had also given the root volume only 10.7 GB of the disk, which I extended
+with `lvextend` before installing the JDK, the Gradle cache and PostgreSQL. In `psql`, pasting the whole SQL block at
+once failed: `\c instakill` treated the following lines as its own arguments ("invalid integer value "ON" for
+connection option "port""), so the two schema grants never ran; I re-ran them one by one with `psql -c`. On the
+project side, Ubuntu only packages JDK 21, so the Gradle toolchain had to go from 23 to 21, and instead of hard-coding
+the VM's IP in `vite.config.js` I made the proxy target configurable through `BACKEND_URL`. After that, the frontend
+on macOS talked to the backend at `192.168.64.3:8080` without any CORS or cookie problems, because the Vite proxy
+keeps every request on `localhost:5173`.
 
 ## Files touched
 
