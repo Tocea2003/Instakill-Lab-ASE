@@ -1,0 +1,10 @@
+# Keep the build context small and free of local state.
+build/
+.gradle/
+gradle/
+gradlew
+gradlew.bat
+media/
+*.db
+*.db.*
+api.http
